@@ -1,0 +1,7 @@
+# 빌드 결과물 (APK는 GitHub Releases로 올림)
+*.apk
+*.jks
+*.keystore
+password.txt
+android-app/build/
+android-app/out/

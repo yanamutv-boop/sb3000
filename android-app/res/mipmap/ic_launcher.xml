@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icon for Android 7 (no adaptive icons): round green badge with the shuttle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0F4A33" android:pathData="M54,4 A50,50 0 1 1 53.99,4 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M45,72 L63,72 L74,28 L34,28 Z" />
+    <path android:strokeColor="#0F4A33" android:strokeWidth="2" android:pathData="M49,72 L42,28 M54,72 L54,28 M59,72 L66,28 M37,42 L71,42" />
+    <path android:fillColor="#FFD23F" android:pathData="M43,72 L65,72 A11,11 0 0 1 43,72 Z" />
+</vector>

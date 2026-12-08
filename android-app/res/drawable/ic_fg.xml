@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shuttlecock, drawn inside the adaptive-icon safe zone (centre 66 of 108). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M45,64 L63,64 L72,33 L36,33 Z" />
+    <path android:strokeColor="#0F4A33" android:strokeWidth="1.6" android:pathData="M49,64 L43,33 M54,64 L54,33 M59,64 L65,33 M39,44 L69,44" />
+    <path android:fillColor="#FFD23F" android:pathData="M44,64 L64,64 A10,10 0 0 1 44,64 Z" />
+</vector>
