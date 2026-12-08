@@ -1,1 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06281b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="배드민턴">
+<title>배드민턴 심판 학교</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning app, bright and friendly but tidy
+   IDEA an umpire's kit on a phone: training quiz, the courtside flip scoreboard, the rule card
+   PICTURE the top-down court and the giant two-colour scoreboard, each filling its screen
+   COLOUR court-mat green field, white lines, shuttle-cork yellow (team A), coral (team B), whistle red for out
+   TYPE Do Hyeon (scoreboard lettering) + Gothic A1
+   LAYOUT one-screen app: slim top bar, view, bottom tab menu; scoreboard halves side by side */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1511);--ink:light-dark(#13201a,#e8f1ec);--soft:light-dark(#4b5c53,#a9bdb2);--card:light-dark(#f1f6f2,#14231c);--line:light-dark(#d5e2d9,#24392e);--band:#0f4a33;--deep:#06281b;--mat:#2a8a59;--floor:#0c3a28;--y:#ffd23f;--r:#ff5b4a;--b:#ff8a65}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--band);color:#fff;font:16px/1.6 "Gothic A1",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Do Hyeon","Gothic A1",sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.1;margin:0}
+button{font-family:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.appbar{background:var(--deep);padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px}
+.appbar h1{font-size:22px;flex:1}
+.appbar svg{width:26px;height:26px;flex:none}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.view{min-height:100%}
+.view[hidden],#v-score[hidden]{display:none}
+.pad{padding:16px max(16px,env(safe-area-inset-left,0px));max-width:1240px;margin:0 auto}
+.tabbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--deep);border-top:1px solid #1d4a37;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#9cc2ae;font-size:13px;font-weight:700;padding:8px 4px 10px;min-height:58px;cursor:pointer}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current=page]{color:var(--y)}
+/* quiz */
+.qtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.board{display:flex;gap:6px}
+.board div{background:var(--deep);border:1px solid #2f6d52;border-radius:10px;padding:4px 12px;text-align:center;min-width:64px}
+.board b{display:block;font:400 24px/1.1 "Do Hyeon",sans-serif;color:var(--y);white-space:nowrap}
+.board span{font-size:13px;color:#b9d6c6}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.tabs button{flex:none;font-weight:700;font-size:15px;color:#fff;background:transparent;border:2px solid #3f7f62;border-radius:999px;padding:8px 15px;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#13201a}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(14px,2.5vw,32px)}
+.pic{background:var(--floor);border-radius:16px;padding:clamp(10px,1.6vw,18px);display:flex;flex-direction:column;justify-content:center;gap:10px}
+.pic svg.court{width:100%;height:auto;display:block}
+.cap{margin:0;font-size:14px;color:#bcd8c8}
+.panel{display:flex;flex-direction:column;gap:10px}
+.tag{margin:0;font-weight:800;font-size:14px;color:var(--y)}
+.panel h2{font-size:clamp(28px,3.6vw,40px)}
+.sub{margin:0;color:#dcefe4;font-size:17px}
+.opts{display:grid;gap:10px}
+.op{display:flex;align-items:center;gap:12px;text-align:left;font-weight:700;font-size:17px;line-height:1.3;color:#fff;background:#ffffff14;border:2px solid #ffffff55;border-radius:12px;padding:12px 14px;min-height:56px;cursor:pointer}
+.op span{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffffff26;font-size:14px}
+.op:hover:not(:disabled){border-color:var(--y)}
+.op.ok{background:var(--y);border-color:var(--y);color:#13201a}
+.op.no{background:var(--r);border-color:var(--r)}
+.op.dim{opacity:.45}
+.exp{background:var(--deep);border-radius:12px;padding:14px 16px;border-left:4px solid var(--y)}
+.exp.bad{border-left-color:var(--r)}
+.exp h3{font-size:24px;margin-bottom:4px}
+.exp p{margin:0;color:#e4f2ea}
+.exp ul{margin:6px 0 0;padding-left:20px}
+.exp li{margin-bottom:6px;color:#e4f2ea}
+.next{align-self:flex-start;font-weight:800;font-size:17px;background:#fff;color:#13201a;border:0;border-radius:12px;padding:12px 22px;min-height:48px;cursor:pointer}
+.keys{display:none;font-size:13px;color:#9cc2ae;margin:0}
+@media(hover:hover){.keys{display:block}}
+.floor{fill:var(--floor)}.mat{fill:var(--mat)}
+.ln{stroke:#fff;stroke-width:.05}.ln.on{stroke:var(--y);stroke-width:.16}
+.net{stroke:#0a1a12;stroke-width:.12}.net2{stroke:#fff;stroke-width:.04;stroke-dasharray:.12 .1}.net.on{stroke:var(--y)}
+.post{fill:#0a1a12;stroke:#fff;stroke-width:.03}
+.z-ok{fill:#ffe169;fill-opacity:.62;stroke:var(--y);stroke-width:.07}.z-me{fill:#fff;opacity:.18}
+.z-q{fill:#ffffff10;stroke:var(--y);stroke-width:.07;stroke-dasharray:.22 .14}
+.arc{fill:none;stroke:#fff;stroke-width:.04;stroke-dasharray:.16 .12;opacity:.75}
+.sk{fill:#fff;stroke:#7d8b85;stroke-width:.02}.ck{fill:#f2d7a4;stroke:#2b1d0c;stroke-width:.025}
+.sh.in .ck{fill:var(--y)}.sh.out .ck{fill:var(--r)}
+.pulse{fill:none;stroke:var(--y);stroke-width:2px;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.95}to{transform:scale(5);opacity:0}}
+.bd{fill:var(--r);stroke:#fff;stroke-width:.06}.rk{stroke:#fff;stroke-width:.05}.rh{fill:#ffffff30;stroke:#fff;stroke-width:.05}
+.sb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;padding:10px 0}
+.tm .nm{font:400 24px "Do Hyeon",sans-serif;color:#cfe6d9;display:inline-flex;align-items:center;gap:8px}
+.tm b{display:block;font:400 clamp(70px,11vw,128px)/1 "Do Hyeon",sans-serif;background:var(--deep);border-radius:14px;padding:12px 0;margin-top:6px}
+.tm b.up{color:var(--y)}
+.cl{font:400 50px "Do Hyeon",sans-serif;color:#7fae96}
+.ev{grid-column:1/-1;margin:8px 0 0;font:400 24px "Do Hyeon",sans-serif;color:var(--y)}
+.ic{width:30px;height:24px}
+.card{background:var(--mat);border:3px solid #fff;border-radius:14px;padding:clamp(20px,4vw,40px);position:relative;min-height:200px;display:grid;place-items:center}
+.card p{margin:0;font-weight:700;font-size:clamp(20px,2.6vw,28px);line-height:1.45;text-align:center;text-wrap:balance}
+.stamp{position:absolute;top:12px;right:12px;font:400 24px "Do Hyeon",sans-serif;padding:4px 14px;border-radius:8px;transform:rotate(4deg);background:var(--r)}
+.stamp.fine{background:var(--y);color:#13201a}
+.res{text-align:center;padding:20px 0}
+.res .g{font:400 clamp(34px,5vw,52px) "Do Hyeon",sans-serif;color:var(--y);margin:0}
+.res .big{font:400 clamp(90px,14vw,150px)/1 "Do Hyeon",sans-serif;margin:10px 0}
+.res .big small{font-size:.35em;color:#9cc2ae}
+.res p{margin:0;color:#cfe6d9}
+/* scoreboard */
+#v-score{height:100%;display:flex;flex-direction:column;gap:10px;padding:10px max(10px,env(safe-area-inset-left,0px)) 10px max(10px,env(safe-area-inset-right,0px));position:relative}
+.sbar{display:flex;align-items:center;gap:8px}
+.meta{flex:1;font-size:14px;font-weight:700;color:#cfe6d9;line-height:1.35}
+.ibtn{display:inline-flex;align-items:center;gap:6px;background:#ffffff14;border:2px solid #ffffff40;color:#fff;border-radius:12px;padding:8px 12px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.ibtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn[aria-pressed=false]{opacity:.6}
+.pill{align-self:center;font:400 22px "Do Hyeon",sans-serif;padding:6px 18px;border-radius:999px;background:#fff;color:#13201a;text-align:center}
+.pill.mp{background:var(--r);color:#fff;animation:blink 1s ease-in-out infinite alternate}
+.pill.gp{background:var(--y)}
+.pill.iv{background:#fff;cursor:pointer;border:0}
+@keyframes blink{to{filter:brightness(1.25)}}
+.courts{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:0}
+.hit{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;border:0;border-radius:20px;color:#13201a;cursor:pointer;padding:12px 6px;overflow:hidden;user-select:none}
+.hit.t0{background:var(--y)}.hit.t1{background:var(--b)}
+.hit::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(transparent,#00000014);pointer-events:none}
+.hit:active{filter:brightness(.93)}
+.hit .nm{font:400 clamp(22px,6vw,34px)/1.1 "Do Hyeon",sans-serif;text-align:center;overflow-wrap:anywhere}
+.gw{display:flex;gap:6px;min-height:14px}
+.gw i{width:14px;height:14px;border-radius:50%;border:2px solid #13201a}
+.gw i.on{background:#13201a}
+.pt{font:400 min(34vw,40vh)/1 "Do Hyeon",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pt.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+.sv{display:flex;align-items:center;gap:6px;font-weight:800;font-size:clamp(13px,3.6vw,17px);min-height:28px;text-align:center}
+.sv svg{width:34px;height:26px;flex:none}
+.plus{font-size:14px;font-weight:700;opacity:.6}
+.ctrl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.ctrl .ibtn{flex-direction:column;gap:2px;font-size:13px;padding:6px 4px;min-height:54px}}
+.recs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:#f1f6f2;border-radius:12px;padding:10px 12px}
+.rec .when{font-size:13px;color:#4b5c53}
+.rec .vs{font-weight:800;font-size:18px;overflow-wrap:anywhere}
+.rec .vs b{color:#0f4a33;text-decoration:underline;text-decoration-color:var(--y);text-decoration-thickness:4px;text-underline-offset:2px}
+.rec .gs2{font-size:14px;color:#4b5c53}
+.rec .del{grid-row:1/4;grid-column:2;min-width:44px;height:44px;border-radius:10px;border:2px solid #c9d8cf;background:#fff;color:#13201a;font-weight:800;font-size:15px;cursor:pointer;padding:0 8px}
+.rec .del.warn{background:var(--r);border-color:var(--r);color:#fff}
+.tagx{display:inline-block;font-size:12px;font-weight:800;background:#ffd6cc;color:#8a2a12;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.box .note{font-size:14px;color:#0f4a33;font-weight:800}
+.pb:disabled{opacity:.4;cursor:default}
+.pb.warn{background:var(--r);border-color:var(--r);color:#fff}
+.ctrl .ibtn{justify-content:center}
+.ctrl .ibtn.warn{background:var(--r);border-color:var(--r)}
+.ov{position:absolute;inset:0;background:#031a10e6;display:grid;place-items:center;padding:16px;z-index:5;overflow-y:auto}
+.ov[hidden]{display:none}
+.box{background:#fff;color:#13201a;border-radius:20px;padding:22px;width:min(100%,440px);display:flex;flex-direction:column;gap:12px}
+.box h3{font-size:32px}
+.box .gs{font:400 64px/1 "Do Hyeon",sans-serif;margin:0;text-align:center}
+.box p{margin:0}
+.box ol{margin:0;padding-left:22px;color:#4b5c53}
+.box .row{display:flex;flex-wrap:wrap;gap:8px}
+.pb{flex:1 1 auto;font-weight:800;font-size:16px;border-radius:12px;padding:12px 16px;min-height:48px;cursor:pointer;border:2px solid #13201a;background:#fff;color:#13201a}
+.pb.main{background:var(--band);border-color:var(--band);color:#fff}
+.box label,.box .lb{font-weight:800;font-size:15px}
+.box input[type=number],.box input[type=text]{font:16px "Gothic A1",sans-serif;width:100%;padding:10px 12px;border:2px solid #c9d8cf;border-radius:10px;min-height:46px;color:#13201a;background:#fff}
+.box input:focus{outline:3px solid var(--mat);border-color:var(--mat)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;font-weight:700;font-size:15px;background:#f1f6f2;border:2px solid #c9d8cf;border-radius:10px;padding:8px 10px;min-height:44px;color:#13201a;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.tg{display:flex;align-items:center;gap:10px;min-height:44px}
+.tg input{width:22px;height:22px;accent-color:var(--band)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hint{font-size:14px;color:#4b5c53}
+/* rules */
+#v-rules{background:var(--bg);color:var(--ink)}
+#v-rules h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+.lead{margin:0 0 18px;color:var(--soft);max-width:68ch}
+.inst{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:28px}
+.inst summary{font-weight:800;cursor:pointer;min-height:28px}
+.inst ol{margin:10px 0 0;padding-left:22px}
+.lines{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:36px}
+.cw{background:var(--floor);border-radius:14px;padding:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font-weight:700;font-size:15px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.ldesc{margin:12px 0 0;font-size:17px;min-height:3.2em}
+.minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-bottom:36px}
+.mini{background:var(--card);border-radius:14px;padding:10px}
+.mini h3{font-size:24px;margin:10px 4px 2px}
+.mini p{margin:0 4px 4px;color:var(--soft);font-size:15px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;padding-bottom:24px}
+.rule{border-top:4px solid var(--mat);padding-top:12px}
+.rule h3{font-size:26px;margin-bottom:6px}
+.rule ul{margin:0;padding-left:20px}
+.rule li{margin-bottom:6px}
+.rule b{white-space:nowrap}
+.foot{color:var(--soft);font-size:14px;padding-bottom:20px;margin:0}
+@media(max-width:440px){#sndTx{display:none}.sbar .ibtn{padding:8px 10px}.meta{font-size:13px}}
+@media(max-width:860px){.stage,.lines{grid-template-columns:minmax(0,1fr)}}
+@media(orientation:landscape) and (max-height:500px){.pt{font-size:min(22vw,27vh)}.hit{gap:0;padding:6px}.hit .nm{font-size:20px}.sv{min-height:22px}#v-score{gap:6px;padding-block:6px}.pill{font-size:18px;padding:3px 14px}.appbar{padding-block:6px}.tabbar button{min-height:46px;padding:4px}.tabbar span{display:none}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;opacity:0}.pt.pop,.pill.mp{animation:none}}
+</style>
+</head>
+<body>
+<header class="appbar">
+ <svg viewBox="-1.1 -.6 1.5 1.2" aria-hidden="true"><path d="M0,-.14L-.95,-.45L-.95,.45L0,.14Z" fill="#fff"/><circle r=".18" fill="#ffd23f"/></svg>
+ <h1>배드민턴 심판 학교</h1>
+</header>
+<main id="main">
+ <section class="view" id="v-quiz">
+  <div class="pad">
+   <div class="qtop">
+    <p class="sub" style="font-size:15px">직접 판정하며 규칙을 익혀요. 한 라운드 10문제.</p>
+    <div class="board" aria-live="polite"><div><b id="bn">1/10</b><span>문제</span></div><div><b id="bs">0</b><span>정답</span></div><div><b id="bk">0</b><span>연속</span></div></div>
+   </div>
+   <nav class="tabs" id="tabs" aria-label="문제 종류">
+    <button data-c="mix">전체 섞기</button><button data-c="inout">인·아웃 판정</button><button data-c="serve">서브 규칙</button><button data-c="score">점수 계산</button><button data-c="fault">반칙 판정</button>
+   </nav>
+   <div class="stage">
+    <div class="pic"><div id="pic"></div><p class="cap" id="cap"></p></div>
+    <div class="panel">
+     <p class="tag" id="tag"></p>
+     <h2 id="q"></h2>
+     <p class="sub" id="sub"></p>
+     <div class="opts" id="opts"></div>
+     <div class="exp" id="exp" hidden></div>
+     <button class="next" id="next" hidden>다음 문제</button>
+     <p class="keys">키보드: 1·2·3 으로 답하고 Enter 로 다음</p>
+    </div>
+   </div>
+  </div>
+ </section>
 
+ <section class="view" id="v-score" hidden>
+  <div class="sbar">
+   <div class="meta" id="meta"></div>
+   <button class="ibtn" id="sndBtn" aria-pressed="true" aria-label="효과음 켜고 끄기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndWave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span id="sndTx">소리</span></button>
+   <button class="ibtn" id="nameBtn"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>팀 이름</button>
+   <button class="ibtn" id="cfgBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>설정</button>
+  </div>
+  <button class="pill iv" id="iv" hidden></button>
+  <div class="pill" id="pill" hidden></div>
+  <div class="courts" id="courts"></div>
+  <div class="ctrl">
+   <button class="ibtn" id="undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>되돌리기</button>
+   <button class="ibtn" id="swap"><svg viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>코트 교대</button>
+   <button class="ibtn" id="recBtn"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>기록</button>
+   <button class="ibtn" id="reset"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>새 경기</button>
+  </div>
+  <div class="ov" id="gover" hidden><div class="box" id="gbox"></div></div>
+  <div class="ov" id="recs" hidden>
+   <div class="box" role="dialog" aria-labelledby="recT">
+    <h3 id="recT">경기 기록</h3>
+    <p class="hint" id="recSum"></p>
+    <ul class="recs" id="recList"></ul>
+    <div class="row"><button class="pb main" id="recCopy">텍스트로 복사</button><button class="pb" id="recClear">모두 지우기</button><button class="pb" id="recX">닫기</button></div>
+   </div>
+  </div>
+  <div class="ov" id="cfg" hidden>
+   <div class="box" role="dialog" aria-labelledby="cfgT">
+    <h3 id="cfgT">점수판 설정</h3>
+    <div class="two"><div><label for="cna">노랑 팀 이름</label><input type="text" id="cna" maxlength="10" enterkeyhint="next"></div><div><label for="cnb">주황 팀 이름</label><input type="text" id="cnb" maxlength="10" enterkeyhint="done"></div></div>
+    <span class="lb">목표 점수 (이 점수를 먼저 내면 게임 승리)</span>
+    <div class="seg" id="tch"></div>
+    <input type="number" id="ctgt" inputmode="numeric" min="1" max="99" aria-label="목표 점수 직접 입력">
+    <label class="tg"><input type="checkbox" id="cdeu"> 듀스 적용: 동점 근처에선 2점 차가 나야 승리</label>
+    <label for="ccap">최대 점수 (비우면 제한 없음)</label>
+    <input type="number" id="ccap" inputmode="numeric" min="1" max="99">
+    <span class="lb">게임 수</span>
+    <div class="seg" id="cgm"><button data-v="1">단판</button><button data-v="3">3게임 2선승</button><button data-v="5">5게임 3선승</button></div>
+    <span class="lb">첫 서브</span>
+    <div class="seg" id="cfs"><button data-v="0">노랑 팀</button><button data-v="1">주황 팀</button></div>
+    <label class="tg"><input type="checkbox" id="csnd"> 점수 올릴 때 효과음</label>
+    <p class="hint">공식 경기: 21점, 듀스, 최대 30점, 3게임 2선승.</p>
+    <div class="row"><button class="pb main" id="cok">적용</button><button class="pb" id="cnew">적용하고 새 경기</button><button class="pb" id="cx">닫기</button></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="view" id="v-rules" hidden>
+  <div class="pad">
+   <details class="inst" id="inst"><summary>휴대폰 홈 화면에 앱처럼 추가하기</summary>
+    <ol><li>아이폰: Safari로 이 페이지 링크를 열고 아래쪽 공유 버튼을 누른 뒤 "홈 화면에 추가".</li><li>안드로이드: Chrome으로 링크를 열고 오른쪽 위 메뉴(점 세 개)에서 "홈 화면에 추가".</li><li>홈 화면 아이콘을 누르면 앱처럼 바로 열려요.</li></ol>
+   </details>
+   <h2>코트의 선, 이름부터 알아봐요</h2>
+   <p class="lead">이름을 누르면 코트에서 그 선이 노랗게 표시돼요.</p>
+   <div class="lines"><div class="cw" id="lcourt"></div><div><div class="chips" id="chips"></div><p class="ldesc" id="ldesc"></p></div></div>
+   <h2>어디까지가 인(IN)일까?</h2>
+   <p class="lead">외우는 법: 단식은 <b>길고 좁게</b>, 복식 서브는 <b>짧고 넓게</b>. 선에 닿으면 언제나 인.</p>
+   <div class="minis" id="minis"></div>
+   <h2>꼭 알아야 할 규칙</h2>
+   <div class="rules">
+    <div class="rule"><h3>점수</h3><ul><li>랠리 포인트제: 서브권과 상관없이 랠리를 이긴 쪽이 1점과 서브권을 가져가요.</li><li>한 게임은 <b>21점</b>. 20:20부터는 <b>2점 차</b>가 나야 끝.</li><li>29:29면 <b>30점</b>을 먼저 낸 쪽이 승리.</li><li>3게임 중 2게임을 먼저 이기면 승리.</li></ul></div>
+    <div class="rule"><h3>서브</h3><ul><li>내 점수가 <b>짝수면 오른쪽</b>, <b>홀수면 왼쪽</b> 칸에서.</li><li>대각선 건너편 칸으로 보내야 해요.</li><li>셔틀 전체가 바닥에서 <b>1.15m 아래</b>일 때 쳐요.</li><li>서브가 끝날 때까지 두 발은 바닥에, 라인은 밟지 않기.</li></ul></div>
+    <div class="rule"><h3>복식 서브 순서</h3><ul><li>서브한 팀이 득점하면 같은 사람이 칸을 바꿔 계속 서브.</li><li>실점하면 서브권이 상대에게. 잃은 팀은 자리를 바꾸지 않아요.</li><li>서브는 대각선에 선 리시버만 받을 수 있어요.</li></ul></div>
+    <div class="rule"><h3>반칙과 진행</h3><ul><li>라켓·몸·옷이 네트에 닿으면 반칙.</li><li>셔틀이 몸에 맞거나 천장에 닿으면 반칙.</li><li>한 팀은 한 번만 쳐서 넘겨요.</li><li>한쪽이 11점이 되면 60초, 게임 사이 120초 휴식. 마지막 게임은 11점에서 코트 교대.</li></ul></div>
+   </div>
+   <p class="foot">규칙 기준: 세계배드민턴연맹(BWF) 경기 규칙, 2018년 서브 높이 1.15m 규정 반영.</p>
+  </div>
+ </section>
+</main>
+<nav class="tabbar" id="tabbar" aria-label="메뉴">
+ <button data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span>규칙 퀴즈</span></button>
+ <button data-v="scoreboard"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14M7 10v4M15.5 10h2v2h-2v2h2"/></svg><span>점수판</span></button>
+ <button data-v="rules"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg><span>규칙 정리</span></button>
+</nav>
+
+<script>
+{
+const F=[
+ {t:'서브할 때 셔틀을 바닥에서 1.15m보다 높은 곳에서 쳤다',f:1,e:'서브는 셔틀 전체가 바닥에서 1.15m 아래에 있을 때 쳐야 해요.'},
+ {t:'서브를 넣으면서 발로 서비스 코트 라인을 밟았다',f:1,e:'서버와 리시버 모두 서브가 끝날 때까지 라인을 밟으면 안 돼요. 두 발 일부는 바닥에 붙어 있어야 해요.'},
+ {t:'서브한 셔틀이 네트에 스치고 넘어가 정확한 칸에 떨어졌다',f:0,e:'네트에 맞아도 제 칸에 들어가면 그대로 경기 진행! 테니스처럼 다시 하지 않아요.'},
+ {t:'랠리 중에 라켓이 네트에 살짝 닿았다',f:1,e:'셔틀이 살아 있는 동안 라켓·몸·옷이 네트에 닿으면 반칙이에요.'},
+ {t:'내 코트 쪽에서 셔틀을 친 뒤, 휘두른 라켓이 네트 위로 넘어갔다',f:0,e:'치는 순간이 내 쪽이었다면 팔로스루로 넘어가는 건 괜찮아요. 네트에 닿지만 않으면 돼요.'},
+ {t:'네트 너머 상대 코트 쪽으로 라켓을 뻗어 셔틀을 쳤다',f:1,e:'셔틀은 반드시 내 코트 쪽 공간에서 맞혀야 해요.'},
+ {t:'상대가 친 셔틀이 내 어깨에 맞았다',f:1,e:'셔틀이 몸이나 옷에 맞으면 맞은 쪽의 반칙, 상대가 1점을 얻어요.'},
+ {t:'복식에서 나와 파트너가 한 번씩 연달아 쳐서 넘겼다',f:1,e:'한 팀은 셔틀을 딱 한 번만 쳐서 넘겨야 해요. 나눠 쳐도 두 번은 반칙.'},
+ {t:'셔틀이 라켓 줄 위에 잠깐 얹혔다가 밀어내듯 날아갔다',f:1,e:'셔틀을 라켓에 걸쳐 끌거나 던지듯 치면 반칙이에요.'},
+ {t:'셔틀이 엔드라인 위에 정확히 떨어졌다',f:0,e:'선도 코트의 일부예요. 라인에 닿으면 인!'},
+ {t:'복식에서 서브를 받을 차례가 아닌 파트너가 서브를 대신 받았다',f:1,e:'서브는 대각선에 선 리시버만 받을 수 있어요.'},
+ {t:'셔틀이 체육관 천장에 맞고 상대 코트에 떨어졌다',f:1,e:'천장, 벽, 조명 등 다른 물체에 닿으면 반칙이에요.'},
+ {t:'서브할 때 헛스윙해서 셔틀을 못 맞혔다',f:1,e:'서브 헛스윙도 반칙! 상대가 1점을 얻어요.'},
+ {t:'랠리 중 셔틀이 네트 꼭대기에 맞고 상대 쪽으로 넘어갔다',f:0,e:'랠리 중에 네트를 맞고 넘어가도 경기는 계속돼요.'},
+ {t:'서브 동작을 시작했다가 멈칫하며 페이크를 줬다',f:1,e:'서브 동작은 시작하면 멈추지 않고 한 번에 이어서 쳐야 해요.'}
+];
+const ENDS=[[20,15],[20,19],[20,20],[21,20],[22,22],[23,22],[28,28],[29,28],[29,29],[19,18],[24,23],[25,25],[18,20],[26,25]];
+const ZD={sr:'단식 랠리: 안쪽 사이드라인부터 맨 뒤 엔드라인까지 (길고 좁게).',dr:'복식 랠리: 바깥 사이드라인과 엔드라인까지, 코트 전체.',sv:'단식 서브: 대각선 칸. 숏서비스라인 넘어 엔드라인까지, 폭은 안쪽 사이드라인 (길고 좁게).',dv:'복식 서브: 대각선 칸. 숏서비스라인 넘어 복식 롱서비스라인까지, 폭은 바깥 사이드라인 (짧고 넓게).'};
+const NM={s:'단식',d:'복식'};
+const LN=[['end',0,0,0,6.1],['end',13.4,0,13.4,6.1],['long',.76,0,.76,6.1],['long',12.64,0,12.64,6.1],['short',4.72,0,4.72,6.1],['short',8.68,0,8.68,6.1],['center',0,3.05,4.72,3.05],['center',8.68,3.05,13.4,3.05],['ss',0,.46,13.4,.46],['ss',0,5.64,13.4,5.64],['ds',0,0,13.4,0],['ds',0,6.1,13.4,6.1]];
+const LNAME={end:'엔드라인',long:'복식 롱서비스라인',short:'숏서비스라인',center:'센터라인',ss:'단식 사이드라인',ds:'복식 사이드라인',net:'네트'};
+const LDESC={end:'코트 맨 뒤의 선. 단식은 서브·랠리 모두, 복식은 랠리 때 여기까지가 인이에요.',long:'엔드라인에서 76cm 안쪽 선. 복식 서브만 여기까지! 랠리 때는 신경 쓰지 않아도 돼요.',short:'네트에서 1.98m 떨어진 선. 서브는 이 선을 넘어가야 해요.',center:'서비스 코트를 오른쪽 칸과 왼쪽 칸으로 나누는 선이에요.',ss:'안쪽 사이드라인. 단식은 서브·랠리 모두 이 선까지가 인.',ds:'바깥 사이드라인. 복식은 서브·랠리 모두 이 선까지가 인.',net:'코트 한가운데, 높이 1.524m(가운데 기준). 랠리 중 라켓이나 몸이 닿으면 반칙.'};
+
+const R=Math.random,pick=a=>a[Math.floor(R()*a.length)],rr=(a,b)=>a+R()*(b-a),r2=v=>Math.round(v*100)/100;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const par=n=>n%2?'홀수':'짝수',sideOf=n=>n%2?'왼쪽':'오른쪽';
+
+/* ---------- sound (Web Audio, made on tap) ---------- */
+let AC=null;
+function ac(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume().catch(()=>{});return AC}catch(e){return null}}
+function tone(c,f,t,d,type,v){const o=c.createOscillator(),g=c.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.03)}
+function thwack(c,t){const n=Math.floor(c.sampleRate*.07),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let k=0;k<n;k++)d[k]=(R()*2-1)*Math.pow(1-k/n,3);const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.9;const g=c.createGain();g.gain.value=1.1;s.connect(f);f.connect(g);g.connect(c.destination);s.start(t)}
+function snd(kind,i){
+ if(!sb.cfg.sound)return;const c=ac();if(!c)return;const t=c.currentTime+.01;
+ if(kind=='pt'){thwack(c,t);const f=i?523.25:659.25;tone(c,f,t+.06,.14);tone(c,f*1.5,t+.15,.22)}
+ else if(kind=='undo'){tone(c,440,t,.1,'sine',.18);tone(c,330,t+.09,.16,'sine',.18)}
+ else if(kind=='gp'){[784,988,1175].forEach((f,k)=>tone(c,f,t+.38+k*.1,.15,'square',.07))}
+ else if(kind=='win'){thwack(c,t);[523.25,659.25,783.99,1046.5].forEach((f,k)=>tone(c,f,t+.15+k*.14,k==3?.6:.18,'triangle',.24))}
+ else if(kind=='ok'){tone(c,659.25,t,.12);tone(c,987.77,t+.1,.22)}
+ else if(kind=='no'){tone(c,196,t,.25,'sawtooth',.08)}
+ else if(kind=='beep'){tone(c,880,t,.15,'square',.08);tone(c,880,t+.25,.3,'square',.08)}
+}
+const buzz=ms=>{try{if(window.AndroidApp){AndroidApp.vibrate(JSON.stringify(ms));return}if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(ms)}catch(e){}};
+
+/* ---------- court drawing ---------- */
+function zone(sd,serve,right){
+ if(!serve)return{x0:6.7,x1:13.4,y0:sd=='s'?.46:0,y1:sd=='s'?5.64:6.1};
+ const a=sd=='s'?.46:0,b=sd=='s'?5.64:6.1;
+ return{x0:8.68,x1:sd=='s'?13.4:12.64,y0:right?a:3.05,y1:right?3.05:b};
+}
+const inside=(z,x,y)=>x>=z.x0-1e-6&&x<=z.x1+1e-6&&y>=z.y0-1e-6&&y<=z.y1+1e-6;
+const svBox=right=>({x0:0,x1:4.72,y0:right?3.05:0,y1:right?6.1:3.05});
+const svPos=right=>({x:3.5,y:right?4.5:1.6});
+function court(o){
+ o=o||{};
+ let s='<svg class="court" viewBox="-0.7 -0.7 14.8 7.5" role="img" aria-label="배드민턴 코트를 위에서 본 모습"><rect class="floor" x="-0.7" y="-0.7" width="14.8" height="7.5"/><rect class="mat" x="0" y="0" width="13.4" height="6.1"/>';
+ for(const z of o.zones||[])s+=`<rect class="z-${z.c}" x="${z.x0}" y="${z.y0}" width="${r2(z.x1-z.x0)}" height="${r2(z.y1-z.y0)}"/>`;
+ const ls=LN.filter(l=>l[0]!=o.line).concat(LN.filter(l=>l[0]==o.line));
+ for(const l of ls)s+=`<line class="ln${l[0]==o.line?' on':''}" x1="${l[1]}" y1="${l[2]}" x2="${l[3]}" y2="${l[4]}"/>`;
+ s+=`<line class="net${o.line=='net'?' on':''}" x1="6.7" y1="-0.35" x2="6.7" y2="6.45"/><line class="net2" x1="6.7" y1="-0.3" x2="6.7" y2="6.4"/><circle class="post" cx="6.7" cy="-0.35" r=".1"/><circle class="post" cx="6.7" cy="6.45" r=".1"/>`;
+ const h=o.me;
+ if(h)s+=`<g transform="translate(${h.x} ${h.y})"><line class="rk" x1=".15" y1="-.12" x2=".55" y2="-.42"/><ellipse class="rh" cx=".7" cy="-.54" rx=".2" ry=".14" transform="rotate(-38 .7 -.54)"/><circle class="bd" r=".3"/></g>`;
+ const p=o.p;
+ if(p){
+  if(h){const mx=(h.x+p.x)/2,my=Math.min(h.y,p.y)-1.4;s+=`<path class="arc" d="M${h.x} ${h.y}Q${r2(mx)} ${r2(my)} ${p.x} ${p.y}"/>`}
+  const ang=h?Math.atan2(p.y-h.y,p.x-h.x)*180/Math.PI:0;
+  s+=`<g class="sh ${p.c||''}" transform="translate(${p.x} ${p.y}) rotate(${r2(ang)})"><path class="sk" d="M0,-.07L-.5,-.23L-.5,.23L0,.07Z"/><circle class="ck" r=".12"/>${p.c?'':'<circle class="pulse" r=".12"/>'}</g>`;
+ }
+ return s+'</svg>';
+}
+
+/* ---------- quiz ---------- */
+function genInout(forceServe){
+ const sd=pick(['s','d']),serve=forceServe||R()<.5,right=R()<.5,z=zone(sd,serve,right);
+ const ed=[['x',z.x1,1],['y',z.y0,-1],['y',z.y1,1]];if(serve)ed.push(['x',z.x0,-1]);
+ const [k,v,dir]=pick(ed),t=R(),off=t<.2?0:(t<.6?1:-1)*rr(.32,.6);
+ let x=rr(z.x0+.45,z.x1-.45),y=rr(z.y0+.35,z.y1-.35);
+ if(k=='x')x=v+dir*off;else y=v+dir*off;
+ const h=serve?svPos(right):{x:r2(rr(1.4,4.6)),y:r2(rr(1,5.1))};
+ return{type:'inout',sd,serve,right,x:r2(x),y:r2(y),h};
+}
+function genSide(){return{type:'side',sd:pick(['s','d']),s:Math.floor(R()*21),o:Math.floor(R()*21)}}
+function genRally(){
+ const a=Math.floor(R()*19),b=Math.floor(R()*19),sv=pick(['A','B']),w=pick(['A','B']),l=w=='A'?'B':'A';
+ const na=a+(w=='A'),nb=b+(w=='B');
+ return{type:'rally',a,b,sv,w,opts:shuf([{a:na,b:nb,sv:w,ok:1},{a,b,sv:w,ok:0},{a:na,b:nb,sv:l,ok:0}])};
+}
+const over=(a,b)=>(a>=21&&a-b>=2)||a==30;
+function newRound(cat){
+ const P={mix:['inout','inout','inout','inout','side','side','rally','end','fault','fault'],inout:Array(10).fill('inout'),serve:['side','side','side','side','side','sinout','sinout','sinout','sinout','sinout'],score:['rally','rally','rally','rally','rally','end','end','end','end','end'],fault:Array(10).fill('fault')};
+ const fp=shuf(F.map((_,i)=>i)),ep=shuf(ENDS);
+ const list=shuf(P[cat]).map(t=>t=='inout'?genInout():t=='sinout'?genInout(true):t=='side'?genSide():t=='rally'?genRally():t=='end'?(e=>({type:'end',a:e[0],b:e[1]}))(ep.pop()):{type:'fault',i:fp.pop()});
+ return{cat,list,i:0,pick:null,score:0,streak:0,best:0,miss:[]};
+}
+function ans(q){
+ if(q.type=='inout')return inside(zone(q.sd,q.serve,q.right),q.x,q.y)?0:1;
+ if(q.type=='side')return q.s%2?1:0;
+ if(q.type=='rally')return q.opts.findIndex(o=>o.ok);
+ if(q.type=='end')return over(q.a+1,q.b)?0:1;
+ return F[q.i].f?0:1;
+}
+function labels(q){
+ if(q.type=='inout')return['인 (IN)','아웃 (OUT)'];
+ if(q.type=='side')return['서버 기준 오른쪽 칸','서버 기준 왼쪽 칸'];
+ if(q.type=='rally')return q.opts.map(o=>`A ${o.a} : ${o.b} B, ${o.sv}팀 서브`);
+ if(q.type=='end')return['게임 끝! A팀 승리','아직 계속해요'];
+ return['반칙이에요','괜찮아요 (정상 플레이)'];
+}
+function texts(q){
+ if(q.type=='inout')return{tag:`${NM[q.sd]} · ${q.serve?'서브':'랠리'}`,q:'인일까, 아웃일까?',sub:q.serve?`서버가 ${q.right?'오른쪽':'왼쪽'} 칸에서 대각선으로 서브했어요.`:'랠리 중에 상대 코트로 넘어간 셔틀이에요.',cap:'노란 동그라미가 셔틀 머리(코르크)가 처음 닿은 곳이에요. 그 지점으로 판정해요.'};
+ if(q.type=='side')return{tag:`${NM[q.sd]} · 서브 위치`,q:'서버는 어느 칸에 설까?',sub:`서브하는 쪽 점수 ${q.s}점, 상대 ${q.o}점.`,cap:'서버는 왼쪽 코트에서 네트를 보고 서요. 서버 기준 오른쪽은 화면 아래쪽 칸이에요.'};
+ if(q.type=='rally')return{tag:'점수 계산 · 랠리 포인트',q:'다음 점수와 서브권은?',sub:`${q.sv}팀이 서브했는데 랠리는 ${q.w}팀이 이겼어요.`,cap:'셔틀콕 표시가 있는 팀이 지금 서브권을 가진 팀이에요.'};
+ if(q.type=='end')return{tag:'점수 계산 · 게임 끝',q:'A팀이 1점 더 따면 게임 끝일까?',sub:`지금 점수 A ${q.a} : ${q.b} B`,cap:'한 게임은 21점이지만 예외가 있어요.'};
+ return{tag:'반칙 판정',q:'이건 반칙일까?',sub:'',cap:''};
+}
+function exp(q){
+ if(q.type=='inout'){
+  const z=zone(q.sd,q.serve,q.right),{x,y}=q,k=q.sd+(q.serve?'v':'r');let m;
+  if(inside(z,x,y))m=(x==z.x1||y==z.y0||y==z.y1||(q.serve&&x==z.x0))?'선 위에 떨어졌어요. 라인에 닿으면 인!':'인 구역 안쪽에 떨어졌어요.';
+  else if(x>z.x1)m=z.x1==12.64?'복식 서브는 뒤에서 두 번째 선(복식 롱서비스라인)까지만 인. 그 뒤 칸은 아웃!':'맨 뒤 엔드라인을 넘어갔어요.';
+  else if(x<z.x0)m='네트 앞 숏서비스라인을 넘기지 못했어요.';
+  else if(q.serve&&((q.right&&y>3.05)||(!q.right&&y<3.05)))m='센터라인을 넘어 대각선 칸이 아닌 옆 칸에 떨어졌어요.';
+  else m=q.sd=='s'?'단식은 안쪽 사이드라인까지만 인. 바깥 복도는 아웃!':'바깥 사이드라인을 벗어났어요.';
+  return m+' '+ZD[k];
+ }
+ if(q.type=='side')return`서브하는 쪽 점수가 짝수(0, 2, 4…)면 오른쪽, 홀수면 왼쪽! ${q.s}점은 ${par(q.s)}라서 ${sideOf(q.s)} 칸에서 대각선 건너편으로 서브해요.${q.sd=='d'?' 복식도 서브하는 팀의 점수로 정해요.':''}`;
+ if(q.type=='rally'){const n=q.w=='A'?q.a+1:q.b+1;return`랠리 포인트제라서 누가 서브했든 랠리를 이긴 ${q.w}팀이 1점과 서브권을 가져가요. ${q.w}팀은 ${n}점(${par(n)})이니 다음 서브는 ${sideOf(n)} 칸에서.`}
+ if(q.type=='end'){const a=q.a+1,b=q.b;
+  if(a==30)return'29:29가 되면 30점을 먼저 낸 쪽이 바로 승리해요. 점수는 30점을 넘지 않아요.';
+  if(over(a,b))return`${a}:${b}. 21점 이상이고 2점 차가 났으니 게임 끝!`;
+  if(a<21)return`${a}:${b}. 아직 21점이 안 됐어요.`;
+  return`${a}:${b}. 20:20 이후에는 2점 차가 나야 끝나요(듀스). 1점 차라 계속!`;
+ }
+ return F[q.i].e;
+}
+const SH='<svg class="ic" viewBox="-1 -.5 1.3 1" aria-label="서브권"><path d="M0,-.12L-.85,-.4L-.85,.4L0,.12Z" fill="#fff"/><circle r=".15" fill="#f2d7a4"/></svg>';
+function sbq(a,b,sv,ev,up){return`<div class="sb"><div class="tm"><span class="nm">A팀 ${sv=='A'?SH:''}</span><b class="${up=='A'?'up':''}">${a}</b></div><span class="cl">:</span><div class="tm"><span class="nm">B팀 ${sv=='B'?SH:''}</span><b class="${up=='B'?'up':''}">${b}</b></div><p class="ev">${ev}</p></div>`}
+function pic(q,done){
+ if(q.type=='inout'){const z=zone(q.sd,q.serve,q.right),ok=inside(z,q.x,q.y),zs=done?[{...z,c:'ok'}]:[];if(done&&q.serve)zs.unshift({...svBox(q.right),c:'me'});
+  return court({zones:zs,me:q.h,p:{x:q.x,y:q.y,c:done?(ok?'in':'out'):''}});}
+ if(q.type=='side'){const right=q.s%2==0;
+  if(!done)return court({zones:[{...svBox(true),c:'q'},{...svBox(false),c:'q'}],me:{x:1.6,y:3.05}});
+  const t=zone(q.sd,true,right);return court({zones:[{...svBox(right),c:'me'},{...t,c:'ok'}],me:svPos(right),p:{x:r2((t.x0+t.x1)/2+.6),y:r2((t.y0+t.y1)/2),c:'in'}});}
+ if(q.type=='rally'){if(!done)return sbq(q.a,q.b,q.sv,`랠리 승리: ${q.w}팀`);const o=q.opts.find(o=>o.ok);return sbq(o.a,o.b,q.w,`${q.w}팀 +1점, 서브권도 ${q.w}팀`,q.w);}
+ if(q.type=='end'){if(!done)return sbq(q.a,q.b,'A','A팀 득점!');return sbq(q.a+1,q.b,'A',over(q.a+1,q.b)?'게임 끝, A팀 승리':'게임 계속','A');}
+ const f=F[q.i];return`<div class="card">${done?`<span class="stamp ${f.f?'':'fine'}">${f.f?'반칙':'정상'}</span>`:''}<p>${f.t}</p></div>`;
+}
+const GR=[[10,'국제 심판급!'],[9,'주심 합격'],[7,'베테랑 선심'],[5,'새내기 선심'],[0,'관중석 응원단']];
+let st,sb,view='quiz';
+function render(){
+ const n=st.list.length,end=st.i>=n;
+ $('bn').textContent=`${Math.min(st.i+1,n)}/${n}`;$('bs').textContent=st.score;$('bk').textContent=st.streak;
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.c==st.cat);
+ const E=$('exp'),N=$('next');
+ if(end){
+  $('pic').innerHTML=`<div class="res"><p class="g">${GR.find(g=>st.score>=g[0])[1]}</p><p class="big">${st.score}<small> / ${n}</small></p><p>최고 연속 정답 ${st.best}개</p></div>`;
+  $('cap').textContent='';$('tag').textContent='라운드 끝';$('q').textContent=st.miss.length?'다시 보면 좋은 규칙':'모두 맞혔어요!';
+  $('sub').hidden=false;$('sub').textContent=st.miss.length?'틀린 문제의 핵심만 모았어요.':'다른 종류의 문제에도 도전해 보세요.';$('opts').innerHTML='';
+  E.hidden=!st.miss.length;E.className='exp';E.innerHTML=`<ul>${st.miss.map(m=>`<li>${m}</li>`).join('')}</ul>`;
+  N.hidden=false;N.textContent='새 라운드 시작';return;
+ }
+ const q=st.list[st.i],done=st.pick!=null,a=ans(q),T=texts(q);
+ $('pic').innerHTML=pic(q,done);$('cap').textContent=T.cap;$('tag').textContent=T.tag;$('q').textContent=T.q;$('sub').textContent=T.sub;$('sub').hidden=!T.sub;
+ $('opts').innerHTML=labels(q).map((l,k)=>`<button class="op ${done?(k==a?'ok':k==st.pick?'no':'dim'):''}" data-k="${k}" ${done?'disabled':''}><span>${k+1}</span>${l}</button>`).join('');
+ E.hidden=!done;N.hidden=!done;
+ if(done){const ok=st.pick==a;E.className='exp'+(ok?'':' bad');E.innerHTML=`<h3>${ok?'정답!':'아쉬워요'}</h3><p>${exp(q)}</p>`;N.textContent=st.i==n-1?'결과 보기':'다음 문제'}
+}
+function choose(k){
+ if(st.i>=st.list.length||st.pick!=null)return;
+ const q=st.list[st.i];if(k>=labels(q).length)return;
+ st.pick=k;
+ if(k==ans(q)){st.score++;st.streak++;st.best=Math.max(st.best,st.streak);snd('ok')}else{st.streak=0;st.miss.push(exp(q));snd('no');buzz(60)}
+ render();$('next').focus({preventScroll:true});
+}
+function next(){if(st.i>=st.list.length)st=newRound(st.cat);else{st.i++;st.pick=null}render();$('main').scrollTop=0}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.op');if(b)choose(+b.dataset.k)});
+$('next').addEventListener('click',next);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st=newRound(b.dataset.c);render()}});
+
+/* ---------- scoreboard ---------- */
+const DEF={T:21,deuce:true,cap:30,games:3,names:['노랑 팀','주황 팀'],sound:true,first:0};
+const fresh=cfg=>({cfg,g:[0,0],s:[0,0],srv:cfg.first,left:0,iv:false,done:null,log:[],hist:[]});
+const need=()=>Math.ceil(sb.cfg.games/2);
+function won(a,b){const c=sb.cfg;if(!c.deuce)return a>=c.T;return a>=c.T&&(a-b>=2||(c.cap>0&&a>=c.cap))}
+function status(){
+ if(sb.done)return null;const s=sb.s,nm=sb.cfg.names;
+ const gp=[0,1].map(i=>won(s[i]+1,s[1-i]));
+ if(gp[0]&&gp[1])return{t:'마지막 한 점! 이기는 쪽이 게임',k:'mp'};
+ for(const i of[0,1])if(gp[i]){const m=sb.g[i]+1==need();return{t:`${nm[i]} ${m?'매치 포인트':'게임 포인트'}`,k:m?'mp':'gp'}}
+ if(sb.cfg.deuce&&s[0]==s[1]&&s[0]>=sb.cfg.T-1)return{t:'듀스! 2점 차가 나야 끝나요',k:'du'};
+ return null;
+}
+const snap=()=>JSON.stringify({g:sb.g,s:sb.s,srv:sb.srv,left:sb.left,iv:sb.iv,done:sb.done,log:sb.log});
+function save(){try{localStorage.setItem('bm-sb',JSON.stringify(sb))}catch(e){}}
+const SV='<svg viewBox="-1 -.5 1.3 1" aria-hidden="true"><path d="M0,-.12L-.85,-.4L-.85,.4L0,.12Z" fill="#fff" stroke="#13201a" stroke-width=".05"/><circle r=".17" fill="#13201a"/></svg>';
+function sbRender(pop){
+ const c=sb.cfg,n=need();
+ $('meta').textContent=`${sb.done=='match'?'경기 끝':`${sb.log.length+1}게임`} · ${c.T}점${c.deuce?`, 2점 차${c.cap?`, 최대 ${c.cap}점`:''}`:''} · ${c.games==1?'단판':`${c.games}게임 ${n}선승`}`;
+ $('sndBtn').setAttribute('aria-pressed',c.sound);$('sndTx').textContent=c.sound?'소리 켬':'소리 끔';$('sndWave').style.display=c.sound?'':'none';
+ $('courts').innerHTML=[sb.left,1-sb.left].map(i=>`<button class="hit t${i}" data-t="${i}" aria-label="${esc(c.names[i])} 1점 추가, 지금 ${sb.s[i]}점"><span class="nm">${esc(c.names[i])}</span><span class="gw">${c.games>1?Array.from({length:n},(_,k)=>`<i class="${k<sb.g[i]?'on':''}"></i>`).join(''):''}</span><b class="pt${pop===i?' pop':''}">${sb.s[i]}</b><span class="sv">${sb.srv==i&&!sb.done?`${SV} ${sideOf(sb.s[i])} 칸에서 서브`:'<span class="plus">탭하면 +1</span>'}</span></button>`).join('');
+ const p=status(),P=$('pill');P.hidden=!p;if(p){P.textContent=p.t;P.className='pill '+p.k}
+ const G=$('gover');G.hidden=!sb.done;
+ if(sb.done){const w=sb.log[sb.log.length-1],wi=w[0]>w[1]?0:1,m=sb.done=='match';
+  $('gbox').innerHTML=`<h3>${esc(c.names[wi])} ${m?'경기 승리!':'게임 승리'}</h3><p class="gs">${w[0]} : ${w[1]}</p><p>게임 스코어 ${esc(c.names[0])} ${sb.g[0]} : ${sb.g[1]} ${esc(c.names[1])}</p>${sb.log.length>1?`<ol>${sb.log.map(l=>`<li>${l[0]} : ${l[1]}</li>`).join('')}</ol>`:''}${m?'<p class="note">경기 기록에 저장했어요. 아래 기록 버튼에서 볼 수 있어요.</p>':'<p class="hint">게임 사이 휴식은 120초. 다음 게임은 코트를 바꾸고, 이긴 쪽이 먼저 서브해요.</p>'}<div class="row"><button class="pb main" id="gnext">${m?'새 경기 시작':'다음 게임 시작'}</button><button class="pb" id="gundo">마지막 점수 취소</button></div>`;}
+ save();
+}
+function addPt(i){
+ if(sb.done)return;
+ sb.hist.push(snap());if(sb.hist.length>200)sb.hist.shift();
+ sb.s[i]++;sb.srv=i;buzz(25);
+ if(won(sb.s[i],sb.s[1-i])){sb.g[i]++;sb.log.push(sb.s.slice());sb.done=sb.g[i]>=need()?'match':'game';if(sb.done=='match')sb.recId=storeMatch(true);stopIv();sbRender(i);snd('win',i);buzz([60,40,120]);return}
+ const half=Math.ceil(sb.cfg.T/2);
+ if(!sb.iv&&sb.s[i]==half&&sb.cfg.T>=11){sb.iv=true;const decide=sb.cfg.games==1||(sb.g[0]==need()-1&&sb.g[1]==need()-1);if(decide)sb.left=1-sb.left;startIv(decide)}
+ sbRender(i);snd('pt',i);
+ const p=status();if(p&&p.k!='du')snd('gp');
+}
+function undo(){const h=sb.hist.pop();if(!h)return;Object.assign(sb,JSON.parse(h));if(sb.recId&&sb.done!='match'){saveRecs(loadRecs().filter(r=>r.id!=sb.recId));sb.recId=null}stopIv();sbRender();snd('undo')}
+/* match records: kept on this device (localStorage) */
+const RK='bm-rec';
+function loadRecs(){try{const r=JSON.parse(localStorage.getItem(RK)||'[]');return Array.isArray(r)?r:[]}catch(e){return[]}}
+function saveRecs(r){try{localStorage.setItem(RK,JSON.stringify(r.slice(0,200)))}catch(e){}}
+function storeMatch(fin){
+ const s=sb.s,cur=!sb.done&&s[0]+s[1]>0?s.slice():null;
+ if(!sb.log.length&&!cur)return null;
+ const r={id:Date.now(),n:sb.cfg.names.slice(),g:sb.g.slice(),log:sb.log.map(l=>l.slice()),cur,w:fin?(sb.g[0]>sb.g[1]?0:1):-1,T:sb.cfg.T,games:sb.cfg.games};
+ const rs=loadRecs();rs.unshift(r);saveRecs(rs);return r.id;
+}
+const fmtWhen=t=>new Date(t).toLocaleString('ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'numeric',minute:'2-digit'});
+const recGames=r=>r.log.map(l=>`${l[0]}:${l[1]}`).concat(r.cur?[`${r.cur[0]}:${r.cur[1]} 진행 중`]:[]).join(' · ');
+function recText(r){return`${fmtWhen(r.id)}  ${r.n[0]} ${r.g[0]} : ${r.g[1]} ${r.n[1]}${r.w<0?' (중단)':` (${r.n[r.w]} 승)`}  [${recGames(r)}] ${r.T}점 ${r.games==1?'단판':r.games+'게임'}`}
+function renderRecs(){
+ const rs=loadRecs();
+ $('recSum').textContent=rs.length?`저장된 경기 ${rs.length}개. 이 기기에만 저장돼요.`:'아직 저장된 경기가 없어요. 경기가 끝나거나, 경기 중에 새 경기를 시작하면 자동으로 저장돼요.';
+ $('recList').innerHTML=rs.map(r=>{const nm=i=>r.w==i?`<b>${esc(r.n[i])}</b>`:esc(r.n[i]);
+  return`<li class="rec"><span class="when">${esc(fmtWhen(r.id))}</span><span class="vs">${nm(0)} ${r.g[0]} : ${r.g[1]} ${nm(1)}${r.w<0?'<span class="tagx">중단</span>':''}</span><span class="gs2">${esc(recGames(r))}${r.w>=0?` · ${esc(r.n[r.w])} 승`:''}</span><button class="del" data-id="${r.id}" aria-label="이 기록 지우기">지우기</button></li>`}).join('');
+ $('recCopy').disabled=$('recClear').disabled=!rs.length;
+}
+function copyText(t,btn,label){
+ const done=ok=>{btn.textContent=ok?'복사했어요':'복사가 막혔어요';setTimeout(()=>{btn.textContent=label},2000)};
+ const fallback=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();done(ok)}catch(e){done(false)}};
+ try{navigator.clipboard.writeText(t).then(()=>done(true),fallback)}catch(e){fallback()}
+}
+$('recBtn').addEventListener('click',()=>{renderRecs();$('recs').hidden=false});
+$('recX').addEventListener('click',()=>{$('recs').hidden=true});
+$('recList').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
+ if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='정말?';setTimeout(()=>{if(b.isConnected){b.classList.remove('warn');b.textContent='지우기'}},3000);return}
+ const id=+b.dataset.id;saveRecs(loadRecs().filter(r=>r.id!==id));if(sb.recId===id)sb.recId=null;renderRecs()});
+$('recCopy').addEventListener('click',()=>copyText('배드민턴 경기 기록\n'+loadRecs().map(recText).join('\n'),$('recCopy'),'텍스트로 복사'));
+let rcT=null;
+$('recClear').addEventListener('click',()=>{const b=$('recClear');if(!rcT){b.classList.add('warn');b.textContent='한 번 더 누르면 전부 삭제';rcT=setTimeout(()=>{rcT=null;b.classList.remove('warn');b.textContent='모두 지우기'},3000);return}
+ clearTimeout(rcT);rcT=null;b.classList.remove('warn');b.textContent='모두 지우기';saveRecs([]);sb.recId=null;renderRecs()});
+function nextGame(){if(sb.done=='match'){sb=fresh(sb.cfg)}else{const w=sb.log[sb.log.length-1];sb.srv=w[0]>w[1]?0:1;sb.s=[0,0];sb.left=1-sb.left;sb.iv=false;sb.done=null;sb.hist=[]}sbRender()}
+let ivT=null,ivEnd=0;
+function startIv(swap){ivEnd=Date.now()+60000;const I=$('iv');I.hidden=false;I.dataset.sw=swap?'1':'';tickIv();clearInterval(ivT);ivT=setInterval(tickIv,500)}
+function tickIv(){const left=Math.max(0,Math.ceil((ivEnd-Date.now())/1000));$('iv').textContent=`인터벌 ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}${$('iv').dataset.sw?' · 코트 교대':''} · 탭해서 닫기`;if(!left){stopIv();snd('beep')}}
+function stopIv(){clearInterval(ivT);ivT=null;$('iv').hidden=true}
+$('iv').addEventListener('click',stopIv);
+$('courts').addEventListener('click',e=>{const b=e.target.closest('.hit');if(b)addPt(+b.dataset.t)});
+$('undo').addEventListener('click',undo);
+$('swap').addEventListener('click',()=>{sb.left=1-sb.left;sbRender()});
+let rsT=null;
+$('reset').addEventListener('click',e=>{const b=$('reset');if(!rsT){b.classList.add('warn');b.lastChild.textContent='한 번 더 누르면 초기화';rsT=setTimeout(()=>{rsT=null;b.classList.remove('warn');b.lastChild.textContent='새 경기'},3000);return}clearTimeout(rsT);rsT=null;b.classList.remove('warn');b.lastChild.textContent='새 경기';stopIv();if(sb.done!='match')storeMatch(false);sb=fresh(sb.cfg);sbRender()});
+$('gover').addEventListener('click',e=>{if(e.target.id=='gnext')nextGame();else if(e.target.id=='gundo')undo()});
+$('sndBtn').addEventListener('click',()=>{sb.cfg.sound=!sb.cfg.sound;sbRender();snd('ok')});
+// settings
+const TP=[21,15,11,25,31];
+$('tch').innerHTML=TP.map(v=>`<button data-v="${v}">${v}점${v==21?' (공식)':''}</button>`).join('');
+const segSet=(id,v)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v==String(v))};
+const segGet=id=>{const b=[...$(id).children].find(b=>b.getAttribute('aria-pressed')=='true');return b?+b.dataset.v:null};
+for(const id of['tch','cgm','cfs'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;segSet(id,b.dataset.v);if(id=='tch'){$('ctgt').value=b.dataset.v;$('ccap').value=+b.dataset.v+9}});
+$('ctgt').addEventListener('input',()=>segSet('tch',$('ctgt').value));
+$('cdeu').addEventListener('change',()=>{$('ccap').disabled=!$('cdeu').checked});
+function openCfg(){const c=sb.cfg;segSet('tch',c.T);$('ctgt').value=c.T;$('cdeu').checked=c.deuce;$('ccap').value=c.cap||'';$('ccap').disabled=!c.deuce;segSet('cgm',c.games);$('cna').value=c.names[0];$('cnb').value=c.names[1];segSet('cfs',c.first);$('csnd').checked=c.sound;$('cfg').hidden=false;$('ctgt').blur()}
+function readCfg(){const T=Math.min(99,Math.max(1,parseInt($('ctgt').value,10)||21));let cap=parseInt($('ccap').value,10)||0;if(cap&&cap<T)cap=T;return{T,deuce:$('cdeu').checked,cap,games:segGet('cgm')||3,names:[$('cna').value.trim()||'노랑 팀',$('cnb').value.trim()||'주황 팀'],sound:$('csnd').checked,first:segGet('cfs')||0}}
+$('cfgBtn').addEventListener('click',openCfg);
+$('nameBtn').addEventListener('click',()=>{openCfg();const n=$('cna');n.focus();n.select()});
+$('cna').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();$('cnb').focus();$('cnb').select()}});
+$('cnb').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();$('cok').click()}});
+$('cx').addEventListener('click',()=>{$('cfg').hidden=true});
+$('cok').addEventListener('click',()=>{const c=readCfg(),blank=!sb.log.length&&sb.s[0]+sb.s[1]==0;sb.cfg=c;if(blank)sb.srv=c.first;$('cfg').hidden=true;sbRender()});
+$('cnew').addEventListener('click',()=>{stopIv();if(sb.done!='match')storeMatch(false);sb=fresh(readCfg());$('cfg').hidden=true;sbRender()});
+
+/* ---------- rules view ---------- */
+let cur='end';
+function drawLines(){$('lcourt').innerHTML=court({line:cur});$('ldesc').textContent=LDESC[cur];for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.l==cur)}
+$('chips').innerHTML=Object.keys(LNAME).map(k=>`<button data-l="${k}">${LNAME[k]}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.dataset.l;drawLines()}});
+drawLines();
+const M=[['s',0,'단식 랠리','길고 좁게. 바깥 복도는 아웃.'],['d',0,'복식 랠리','코트 전체가 인.'],['s',1,'단식 서브','대각선 칸, 길고 좁게.'],['d',1,'복식 서브','대각선 칸, 짧고 넓게. 맨 뒤 칸은 아웃.']];
+$('minis').innerHTML=M.map(([sd,sv,h,p])=>`<div class="mini"><div class="cw">${court({zones:sv?[{...svBox(true),c:'me'},{...zone(sd,1,true),c:'ok'}]:[{...zone(sd,0),c:'ok'}],me:sv?svPos(true):null})}</div><h3>${h}</h3><p>${p}</p></div>`).join('');
+
+/* ---------- app shell ---------- */
+const VIEWS={quiz:'v-quiz',scoreboard:'v-score',rules:'v-rules'};
+let wl=null;
+function go(v,push){
+ if(!VIEWS[v])v='quiz';view=v;
+ for(const k in VIEWS)$(VIEWS[k]).hidden=k!=v;
+ for(const b of $('tabbar').children)if(b.dataset.v==v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+ $('main').style.overflowY=v=='scoreboard'?'hidden':'auto';$('main').scrollTop=0;
+ try{window.AndroidApp&&AndroidApp.keepScreenOn(v=='scoreboard')}catch(e){}
+ if(push&&location.hash!='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}
+}
+$('tabbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v,true);
+ if(b.dataset.v=='scoreboard'){ac();try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{wl=l}).catch(()=>{})}catch(err){}}});
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+window.appBack=()=>{if(!$('recs').hidden){$('recs').hidden=true;return true}if(!$('cfg').hidden){$('cfg').hidden=true;return true}if(view!='quiz'){go('quiz',true);return true}return false};
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+ if(view=='quiz'){if(/^[1-3]$/.test(e.key))choose(+e.key-1);else if(e.key=='Enter'&&document.activeElement.tagName!='BUTTON'&&(st.pick!=null||st.i>=st.list.length))next()}
+ else if(view=='scoreboard'&&$('cfg').hidden&&$('recs').hidden){if(e.key=='ArrowLeft')addPt(sb.left);else if(e.key=='ArrowRight')addPt(1-sb.left);else if(e.key=='Backspace'||e.key=='z')undo()}
+});
+
+const start=d=>{
+ st=d&&d.st&&Array.isArray(d.st.list)?d.st:newRound('mix');
+ let saved=d&&d.sb;if(!saved){try{saved=JSON.parse(localStorage.getItem('bm-sb')||'null')}catch(e){}}
+ sb=saved&&saved.cfg&&Array.isArray(saved.s)?saved:fresh({...DEF,names:DEF.names.slice()});
+ if(!Array.isArray(sb.hist))sb.hist=[];
+ render();sbRender();go((d&&d.view)||location.hash.slice(1)||'quiz');
+};
+window.claude?.hot?.snapshot?.(()=>({st,sb,view}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
